@@ -4,18 +4,18 @@
     {
       "id": "doubao",
       "name": "CPA Doubao",
-      "description": "Multi-account daily staggered auto check-in and status dashboard plugin for Doubao Desktop ('天天领额度') on CLIProxyAPI.",
+      "description": "Multi-account QR scan login, daily staggered auto check-in, and status dashboard plugin for Doubao Desktop ('天天领额度') on CLIProxyAPI.",
       "author": "baize7815",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "repository": "https://github.com/baize7815/cpa-plugin-doubao",
       "logo": "https://raw.githubusercontent.com/baize7815/cpa-plugin-doubao/main/assets/icon.png",
       "homepage": "https://github.com/baize7815/cpa-plugin-doubao",
       "license": "MIT",
       "tags": [
         "Doubao",
+        "QRLogin",
         "CheckIn",
-        "Quota",
-        "Cookie"
+        "Quota"
       ],
       "install": {
         "type": "direct",
@@ -23,56 +23,56 @@
           {
             "goos": "darwin",
             "goarch": "amd64",
-            "url": "https://github.com/baize7815/cpa-plugin-doubao/releases/download/v0.1.0/doubao_0.1.0_darwin_amd64.zip",
-            "sha256": "73e289c2573dbff84d0ff44d87980c177904282d56f1827364011918418f2bb5",
-            "size": 2656789
+            "url": "https://github.com/baize7815/cpa-plugin-doubao/releases/download/v0.2.0/doubao_0.2.0_darwin_amd64.zip",
+            "sha256": "cd7027ca9e7501e836600c68f53cecd860cd3017b12def8757d9dbab14e38373",
+            "size": 2728128
           },
           {
             "goos": "darwin",
             "goarch": "arm64",
-            "url": "https://github.com/baize7815/cpa-plugin-doubao/releases/download/v0.1.0/doubao_0.1.0_darwin_arm64.zip",
-            "sha256": "e9c4722d43134d1cf91bec4f5e14f376450297fa1bae202d542de6514926a01a",
-            "size": 2469605
+            "url": "https://github.com/baize7815/cpa-plugin-doubao/releases/download/v0.2.0/doubao_0.2.0_darwin_arm64.zip",
+            "sha256": "872cbabdcfcc1d504d21eb9da7d90f1cc79b2730f0465d476d809411726eb620",
+            "size": 2541022
           },
           {
             "goos": "linux",
             "goarch": "amd64",
-            "url": "https://github.com/baize7815/cpa-plugin-doubao/releases/download/v0.1.0/doubao_0.1.0_linux_amd64.zip",
-            "sha256": "87e9554e0cc940e09693d2be6713c784c9041856e7fc1cc49b3ea810f5a04a1c",
-            "size": 2784575
+            "url": "https://github.com/baize7815/cpa-plugin-doubao/releases/download/v0.2.0/doubao_0.2.0_linux_amd64.zip",
+            "sha256": "77eab3de68a507a5f34f981fc128705d6d19f4be9fbf8324a567ca213afea95b",
+            "size": 2869525
           },
           {
             "goos": "linux",
             "goarch": "arm64",
-            "url": "https://github.com/baize7815/cpa-plugin-doubao/releases/download/v0.1.0/doubao_0.1.0_linux_arm64.zip",
-            "sha256": "56dff4a82b5a2ad7e9b01e905fbeb98da66de8922ab30361d8d034b584f18b8c",
-            "size": 2544665
+            "url": "https://github.com/baize7815/cpa-plugin-doubao/releases/download/v0.2.0/doubao_0.2.0_linux_arm64.zip",
+            "sha256": "c24d55dbacb277af6d3771b6969d8da27bdf3fa843af088aae4fbae968b8e56e",
+            "size": 2626409
           },
           {
             "goos": "windows",
             "goarch": "amd64",
-            "url": "https://github.com/baize7815/cpa-plugin-doubao/releases/download/v0.1.0/doubao_0.1.0_windows_amd64.zip",
-            "sha256": "d45a71213e436315374b08521e45f4ebec0d157e7816e8f1e8485b2e4ed41cfb",
-            "size": 2722236
+            "url": "https://github.com/baize7815/cpa-plugin-doubao/releases/download/v0.2.0/doubao_0.2.0_windows_amd64.zip",
+            "sha256": "f8dcaefa78a43e59944308c051aa7c53c474ef47431c524cd3d2702e22aeaf92",
+            "size": 2798037
           },
           {
             "goos": "windows",
             "goarch": "arm64",
-            "url": "https://github.com/baize7815/cpa-plugin-doubao/releases/download/v0.1.0/doubao_0.1.0_windows_arm64.zip",
-            "sha256": "67e1e1ec09b9f0c7595d6c137a5e59bfabce8b8de4be2cd2bcbbb1a66feed202",
-            "size": 2440330
+            "url": "https://github.com/baize7815/cpa-plugin-doubao/releases/download/v0.2.0/doubao_0.2.0_windows_arm64.zip",
+            "sha256": "c839f181e8c6b734a937dea57347dce5a395ce5bd782165ba4d9c6b7b742c559",
+            "size": 2508850
           }
         ]
       },
       "locales": {
         "zh-CN": {
           "name": "豆包签到（CPA Doubao）",
-          "description": "把豆包电脑版「天天领额度」多账号每日随机错峰自动签到与状态面板原生接入 CLIProxyAPI。",
+          "description": "支持手机豆包/抖音扫码免抓包登录、多账号每日随机错峰自动签到与在线配置面板的 CLIProxyAPI 原生豆包插件。",
           "tags": [
             "豆包",
+            "扫码登录",
             "自动签到",
-            "多账号",
-            "额度"
+            "多账号"
           ]
         }
       }
