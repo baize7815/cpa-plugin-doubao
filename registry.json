@@ -18,7 +18,51 @@
         "Cookie"
       ],
       "install": {
-        "type": "github-release"
+        "type": "direct",
+        "artifacts": [
+          {
+            "goos": "darwin",
+            "goarch": "amd64",
+            "url": "https://github.com/baize7815/cpa-plugin-doubao/releases/download/v0.1.0/doubao_0.1.0_darwin_amd64.zip",
+            "sha256": "73e289c2573dbff84d0ff44d87980c177904282d56f1827364011918418f2bb5",
+            "size": 2656789
+          },
+          {
+            "goos": "darwin",
+            "goarch": "arm64",
+            "url": "https://github.com/baize7815/cpa-plugin-doubao/releases/download/v0.1.0/doubao_0.1.0_darwin_arm64.zip",
+            "sha256": "e9c4722d43134d1cf91bec4f5e14f376450297fa1bae202d542de6514926a01a",
+            "size": 2469605
+          },
+          {
+            "goos": "linux",
+            "goarch": "amd64",
+            "url": "https://github.com/baize7815/cpa-plugin-doubao/releases/download/v0.1.0/doubao_0.1.0_linux_amd64.zip",
+            "sha256": "87e9554e0cc940e09693d2be6713c784c9041856e7fc1cc49b3ea810f5a04a1c",
+            "size": 2784575
+          },
+          {
+            "goos": "linux",
+            "goarch": "arm64",
+            "url": "https://github.com/baize7815/cpa-plugin-doubao/releases/download/v0.1.0/doubao_0.1.0_linux_arm64.zip",
+            "sha256": "56dff4a82b5a2ad7e9b01e905fbeb98da66de8922ab30361d8d034b584f18b8c",
+            "size": 2544665
+          },
+          {
+            "goos": "windows",
+            "goarch": "amd64",
+            "url": "https://github.com/baize7815/cpa-plugin-doubao/releases/download/v0.1.0/doubao_0.1.0_windows_amd64.zip",
+            "sha256": "d45a71213e436315374b08521e45f4ebec0d157e7816e8f1e8485b2e4ed41cfb",
+            "size": 2722236
+          },
+          {
+            "goos": "windows",
+            "goarch": "arm64",
+            "url": "https://github.com/baize7815/cpa-plugin-doubao/releases/download/v0.1.0/doubao_0.1.0_windows_arm64.zip",
+            "sha256": "67e1e1ec09b9f0c7595d6c137a5e59bfabce8b8de4be2cd2bcbbb1a66feed202",
+            "size": 2440330
+          }
+        ]
       },
       "locales": {
         "zh-CN": {
