@@ -1,0 +1,37 @@
+{
+  "schema_version": 2,
+  "plugins": [
+    {
+      "id": "doubao",
+      "name": "CPA Doubao",
+      "description": "Multi-account daily staggered auto check-in and status dashboard plugin for Doubao Desktop ('天天领额度') on CLIProxyAPI.",
+      "author": "baize7815",
+      "version": "0.1.0",
+      "repository": "https://github.com/baize7815/cpa-plugin-doubao",
+      "logo": "https://raw.githubusercontent.com/baize7815/cpa-plugin-doubao/main/assets/icon.png",
+      "homepage": "https://github.com/baize7815/cpa-plugin-doubao",
+      "license": "MIT",
+      "tags": [
+        "Doubao",
+        "CheckIn",
+        "Quota",
+        "Cookie"
+      ],
+      "install": {
+        "type": "github-release"
+      },
+      "locales": {
+        "zh-CN": {
+          "name": "豆包签到（CPA Doubao）",
+          "description": "把豆包电脑版「天天领额度」多账号每日随机错峰自动签到与状态面板原生接入 CLIProxyAPI。",
+          "tags": [
+            "豆包",
+            "自动签到",
+            "多账号",
+            "额度"
+          ]
+        }
+      }
+    }
+  ]
+}
