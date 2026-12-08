@@ -14,7 +14,7 @@ import (
 
 // Version is the plugin release version.
 const (
-	Version        = "0.1.0"
+	Version        = "0.2.0"
 	DefaultLogoURL = "https://raw.githubusercontent.com/baize7815/cpa-plugin-doubao/main/assets/icon.png"
 )
 
@@ -42,26 +42,31 @@ type rpcIdentifierResponse struct {
 
 // Plugin is the plugin runtime: config, scheduler, persisted state and host callbacks.
 type Plugin struct {
-	mu       sync.RWMutex
-	ctx      context.Context
-	cancel   context.CancelFunc
-	config   PluginConfig
-	hostCall HostCallFunc
-	state    *stateStore
-	sched    *scheduler
-	client   *http.Client
-	started  bool
+	mu         sync.RWMutex
+	ctx        context.Context
+	cancel     context.CancelFunc
+	config     PluginConfig
+	hostCall   HostCallFunc
+	state      *stateStore
+	sched      *scheduler
+	client     *http.Client
+	started    bool
+	baseURL    string
+	qrMu       sync.Mutex
+	qrSessions map[string]*qrSession
 }
 
 // NewPlugin builds a plugin instance bound to the host callback.
 func NewPlugin(hostCall HostCallFunc) *Plugin {
 	ctx, cancel := context.WithCancel(context.Background())
 	p := &Plugin{
-		ctx:      ctx,
-		cancel:   cancel,
-		config:   DefaultPluginConfig(),
-		hostCall: hostCall,
-		client:   &http.Client{Timeout: 30 * time.Second},
+		ctx:        ctx,
+		cancel:     cancel,
+		config:     DefaultPluginConfig(),
+		hostCall:   hostCall,
+		client:     &http.Client{Timeout: 30 * time.Second},
+		baseURL:    defaultDoubaoBaseURL,
+		qrSessions: map[string]*qrSession{},
 	}
 	p.state = newStateStore(p.config.statePath())
 	p.sched = newScheduler(p)
@@ -116,6 +121,7 @@ func (p *Plugin) HandleMethod(method string, raw []byte) (any, error) {
 		return map[string]any{"quiesced": true}, nil
 	case pluginabi.MethodPluginShutdown:
 		p.cancel()
+		p.sweepQRSessions(true)
 		return map[string]any{"shutdown": true}, nil
 
 	case pluginabi.MethodAuthIdentifier:
@@ -130,10 +136,9 @@ func (p *Plugin) HandleMethod(method string, raw []byte) (any, error) {
 	case pluginabi.MethodAuthRefresh:
 		return p.handleAuthRefresh(raw)
 	case pluginabi.MethodAuthLoginStart:
-		// Doubao has no OAuth device flow: accounts are added by pasting a cookie in the panel.
-		return nil, pluginabi.NewError("unsupported", "豆包不支持 OAuth 登录，请在插件面板中粘贴 Cookie 添加账号", http.StatusBadRequest)
+		return p.handleAuthLoginStart(raw)
 	case pluginabi.MethodAuthLoginPoll:
-		return pluginapi.AuthLoginPollResponse{Status: pluginapi.AuthLoginStatusError, Message: "豆包不支持 OAuth 登录"}, nil
+		return p.handleAuthLoginPoll(raw)
 
 	case pluginabi.MethodQuotaIdentifier:
 		return rpcIdentifierResponse{Identifier: ProviderID, Identifiers: []string{ProviderID}, CredentialProviders: []string{ProviderID}}, nil

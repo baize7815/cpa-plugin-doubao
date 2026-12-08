@@ -1,11 +1,17 @@
 package doubao
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
+
+	"cpa-plugin-doubao/internal/pluginabi"
+	"cpa-plugin-doubao/internal/pluginapi"
 )
 
 func testConfig() PluginConfig {
@@ -289,5 +295,177 @@ func TestParseHHMM(t *testing.T) {
 		if _, _, ok := parseHHMM(bad); ok {
 			t.Fatalf("%q should be invalid", bad)
 		}
+	}
+}
+
+func newMockPassportServer(t *testing.T, polls *atomic.Int32) *httptest.Server {
+	t.Helper()
+	var srv *httptest.Server
+	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/chat/":
+			http.SetCookie(w, &http.Cookie{Name: "ttwid", Value: "ttwid_val", Path: "/"})
+			_, _ = w.Write([]byte("ok"))
+		case "/passport/web/get_qrcode/":
+			if r.URL.Query().Get("aid") != doubaoPassportAID {
+				t.Errorf("unexpected aid: %s", r.URL.Query().Get("aid"))
+			}
+			http.SetCookie(w, &http.Cookie{Name: "passport_csrf_token", Value: "csrf_123", Path: "/"})
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"message":"success","data":{"error_code":0,"token":"qr_tok_1","qrcode":"iVBORw0KGgo=","qrcode_index_url":"https://www.doubao.com/flow-account/scan-login?token=qr_tok_1"}}`))
+		case "/passport/web/check_qrconnect/":
+			if got := r.Header.Get("x-tt-passport-csrf-token"); got != "csrf_123" {
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`{"message":"error","data":{"error_code":2035,"description":"非法请求"}}`))
+				return
+			}
+			n := polls.Add(1)
+			w.Header().Set("Content-Type", "application/json")
+			switch n {
+			case 1:
+				_, _ = w.Write([]byte(`{"message":"success","data":{"error_code":0,"status":"new"}}`))
+			case 2:
+				_, _ = w.Write([]byte(`{"message":"success","data":{"error_code":0,"status":"scanned"}}`))
+			default:
+				http.SetCookie(w, &http.Cookie{Name: "sessionid", Value: "sess_secret_999", Path: "/"})
+				_, _ = w.Write([]byte(`{"message":"success","data":{"error_code":0,"status":"confirmed","redirect_url":"` + srv.URL + `/sso/cb"}}`))
+			}
+		case "/sso/cb":
+			http.SetCookie(w, &http.Cookie{Name: "sid_tt", Value: "sid_888", Path: "/"})
+			_, _ = w.Write([]byte("cb"))
+		case "/passport/account/info/v2/":
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"message":"success","data":{"user_id_str":"77665544","screen_name":"测试豆包号"}}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	return srv
+}
+
+func TestOAuthQRLoginLifecycle(t *testing.T) {
+	var polls atomic.Int32
+	srv := newMockPassportServer(t, &polls)
+	defer srv.Close()
+
+	p := newTestPlugin()
+	p.baseURL = srv.URL
+
+	startRaw, _ := json.Marshal(pluginapi.AuthLoginStartRequest{
+		Provider: ProviderID,
+		BaseURL:  "http://127.0.0.1:8317/v0/management/oauth-callback",
+	})
+	startOut, err := p.HandleMethod(pluginabi.MethodAuthLoginStart, startRaw)
+	if err != nil {
+		t.Fatalf("auth.login.start error: %v", err)
+	}
+	startResp := startOut.(pluginapi.AuthLoginStartResponse)
+	if startResp.State == "" || !strings.HasPrefix(startResp.URL, "/v0/resource/plugins/doubao/login?state=") {
+		t.Fatalf("unexpected start response: %+v", startResp)
+	}
+
+	// Render standalone login HTML via resource route.
+	loginReqRaw, _ := json.Marshal(pluginapi.ManagementRequest{
+		Method: http.MethodGet,
+		Path:   "/v0/resource/plugins/doubao/login",
+		Query:  url.Values{"state": []string{startResp.State}},
+	})
+	loginPageOut, err := p.HandleMethod(pluginabi.MethodManagementHandle, loginReqRaw)
+	if err != nil {
+		t.Fatalf("standalone login page error: %v", err)
+	}
+	loginPage := loginPageOut.(pluginapi.ManagementResponse)
+	if loginPage.StatusCode != http.StatusOK || !strings.Contains(string(loginPage.Body), "data:image/png;base64,iVBORw0KGgo=") {
+		t.Fatalf("unexpected standalone login page: code=%d", loginPage.StatusCode)
+	}
+
+	pollReqRaw, _ := json.Marshal(pluginapi.AuthLoginPollRequest{Provider: ProviderID, State: startResp.State})
+
+	// Poll 1: new -> pending
+	out1, err := p.HandleMethod(pluginabi.MethodAuthLoginPoll, pollReqRaw)
+	if err != nil || out1.(pluginapi.AuthLoginPollResponse).Status != pluginapi.AuthLoginStatusPending {
+		t.Fatalf("poll 1 unexpected: %+v err=%v", out1, err)
+	}
+	// Poll 2: scanned -> pending
+	out2, err := p.HandleMethod(pluginabi.MethodAuthLoginPoll, pollReqRaw)
+	if err != nil || out2.(pluginapi.AuthLoginPollResponse).Status != pluginapi.AuthLoginStatusPending {
+		t.Fatalf("poll 2 unexpected: %+v err=%v", out2, err)
+	}
+	// Poll 3: confirmed -> success with cookies & nickname
+	out3, err := p.HandleMethod(pluginabi.MethodAuthLoginPoll, pollReqRaw)
+	if err != nil {
+		t.Fatalf("poll 3 error: %v", err)
+	}
+	done := out3.(pluginapi.AuthLoginPollResponse)
+	if done.Status != pluginapi.AuthLoginStatusSuccess {
+		t.Fatalf("poll 3 status = %s (%s), want success", done.Status, done.Message)
+	}
+	if done.Auth.ID != "doubao-77665544" || done.Auth.Label != "测试豆包号" {
+		t.Fatalf("unexpected auth identity: id=%q label=%q", done.Auth.ID, done.Auth.Label)
+	}
+	cred, handled := parseCredential(done.Auth.StorageJSON, p.Config())
+	if !handled || !strings.Contains(cred.Cookie, "sessionid=sess_secret_999") || !strings.Contains(cred.Cookie, "sid_tt=sid_888") {
+		t.Fatalf("saved cookie missing expected tokens: handled=%v cookie=%q", handled, cred.Cookie)
+	}
+}
+
+func TestPanelQRStartAndPollPersistsViaHost(t *testing.T) {
+	var polls atomic.Int32
+	polls.Store(2) // Jump straight to confirmed on first poll.
+	srv := newMockPassportServer(t, &polls)
+	defer srv.Close()
+
+	var savedName string
+	var savedJSON []byte
+	p := newTestPlugin()
+	p.baseURL = srv.URL
+	p.SetHostCall(func(method string, payload []byte) ([]byte, error) {
+		if method == "host.auth.save" {
+			var in struct {
+				Name string          `json:"name"`
+				JSON json.RawMessage `json:"json"`
+			}
+			_ = json.Unmarshal(payload, &in)
+			savedName = in.Name
+			savedJSON = in.JSON
+			return []byte(`{"ok":true,"result":{}}`), nil
+		}
+		return []byte(`{"ok":true,"result":{}}`), nil
+	})
+
+	startReq, _ := json.Marshal(pluginapi.ManagementRequest{
+		Method: http.MethodPost,
+		Path:   "/v0/management/doubao/api/qr/start",
+		Body:   []byte(`{"label":"我的主号","note":"自动扫码"}`),
+	})
+	startOut, err := p.HandleMethod(pluginabi.MethodManagementHandle, startReq)
+	if err != nil {
+		t.Fatalf("panel qr start error: %v", err)
+	}
+	var startBody struct {
+		State  string `json:"state"`
+		QRCode string `json:"qrcode"`
+	}
+	_ = json.Unmarshal(startOut.(pluginapi.ManagementResponse).Body, &startBody)
+	if startBody.State == "" || !strings.HasPrefix(startBody.QRCode, "data:image/png;base64,") {
+		t.Fatalf("unexpected panel qr start body: %+v", startBody)
+	}
+
+	pollReq, _ := json.Marshal(pluginapi.ManagementRequest{
+		Method: http.MethodGet,
+		Path:   "/v0/management/doubao/api/qr/poll",
+		Query:  url.Values{"state": []string{startBody.State}},
+	})
+	pollOut, err := p.HandleMethod(pluginabi.MethodManagementHandle, pollReq)
+	if err != nil {
+		t.Fatalf("panel qr poll error: %v", err)
+	}
+	var view qrPollView
+	_ = json.Unmarshal(pollOut.(pluginapi.ManagementResponse).Body, &view)
+	if view.Status != "confirmed" || view.Label != "我的主号" {
+		t.Fatalf("unexpected poll view: %+v", view)
+	}
+	if savedName != "doubao-77665544.json" || !strings.Contains(string(savedJSON), "sess_secret_999") {
+		t.Fatalf("host.auth.save not called properly: name=%q json=%s", savedName, string(savedJSON))
 	}
 }

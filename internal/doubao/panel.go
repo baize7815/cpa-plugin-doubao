@@ -15,9 +15,12 @@ func (p *Plugin) handleManagementRegister(raw []byte) (any, error) {
 			{Method: http.MethodGet, Path: "/v0/management/doubao/api/state", Description: "豆包账号与签到状态"},
 			{Method: http.MethodPost, Path: "/v0/management/doubao/api/checkin", Description: "手动签到（可指定账号）"},
 			{Method: http.MethodPost, Path: "/v0/management/doubao/api/accounts", Description: "添加或更新豆包账号（粘贴 Cookie）"},
+			{Method: http.MethodPost, Path: "/v0/management/doubao/api/qr/start", Description: "获取豆包扫码登录二维码"},
+			{Method: http.MethodGet, Path: "/v0/management/doubao/api/qr/poll", Description: "轮询豆包扫码登录状态并自动保存账号"},
 		},
 		Resources: []pluginapi.ResourceRoute{
 			{Path: "/panel", Menu: "豆包签到", Description: "豆包多账号每日签到面板"},
+			{Path: "/login", Description: "豆包网页扫码登录页"},
 		},
 	}, nil
 }
@@ -37,6 +40,12 @@ func (p *Plugin) handleManagementHandle(raw []byte) (any, error) {
 		return p.handlePanelCheckin(req)
 	case strings.Contains(path, "/api/accounts"):
 		return p.handlePanelAddAccount(req)
+	case strings.Contains(path, "/api/qr/start"):
+		return p.handlePanelQRStart(req)
+	case strings.Contains(path, "/api/qr/poll"):
+		return p.handlePanelQRPoll(req)
+	case strings.HasSuffix(path, "/login"):
+		return p.handleStandaloneLogin(req)
 	default:
 		h := http.Header{}
 		h.Set("Content-Type", "text/html; charset=utf-8")
